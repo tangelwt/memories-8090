@@ -19,14 +19,14 @@ export function emptyBoard() {
 function starterBoard() {
   const board = emptyBoard();
   const seeds = [
-    [0, itemKey("lantern", 1)],
-    [1, itemKey("lantern", 1)],
-    [2, itemKey("lantern", 1)],
-    [3, itemKey("lantern", 1)],
-    [7, itemKey("pastry", 1)],
-    [8, itemKey("pastry", 1)],
-    [9, itemKey("pastry", 1)],
-    [10, itemKey("pastry", 1)],
+    [0, itemKey("marble", 1)],
+    [1, itemKey("marble", 1)],
+    [2, itemKey("marble", 1)],
+    [3, itemKey("marble", 1)],
+    [7, itemKey("hoop", 1)],
+    [8, itemKey("hoop", 1)],
+    [9, itemKey("hoop", 1)],
+    [10, itemKey("hoop", 1)],
   ];
   for (const [i, key] of seeds) board[i] = key;
   return board;
@@ -43,8 +43,8 @@ export function freshState() {
     campaignIndex: 0,
     extraOrders: [],
     discovered: {
-      [itemKey("lantern", 1)]: true,
-      [itemKey("pastry", 1)]: true,
+      [itemKey("marble", 1)]: true,
+      [itemKey("hoop", 1)]: true,
     },
     seenStory: 0,
     muted: false,
@@ -158,19 +158,20 @@ export function sellAt(state, index) {
 }
 
 function randomOrder(completed) {
-  const chains = ["lantern", "pastry", "flower"];
-  if (completed >= 3) chains.push("tea");
+  const chains = ["marble", "hoop"];
+  if (completed >= 2) chains.push("tape");
+  if (completed >= 4) chains.push("car");
   const chain = chains[Math.floor(Math.random() * chains.length)];
-  const maxTier = Math.min(6, 3 + Math.floor(completed / 3));
+  const maxTier = Math.min(7, 3 + Math.floor(completed / 2));
   const tier = 2 + Math.floor(Math.random() * (maxTier - 1));
   const n = tier <= 3 && Math.random() > 0.6 ? 2 : 1;
   return {
     id: `x${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-    who: ["夜归人", "灯下客", "巷尾小孩", "卖糖人"][Math.floor(Math.random() * 4)],
+    who: ["同桌阿宁", "隔壁大毛", "巷口小孩", "小卖部阿姨"][Math.floor(Math.random() * 4)],
     want: [{ chain, tier, n }],
     coins: 12 + tier * 8 * n,
     energy: 4 + tier,
-    story: "巷口又热闹了一点。",
+    story: "暑假的巷口又热闹了一点。",
   };
 }
 

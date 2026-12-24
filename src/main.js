@@ -33,7 +33,7 @@ let state = loadState();
 let selected = -1;
 let drag = null;
 let toastTimer = 0;
-let started = Boolean(localStorage.getItem("lane-lights-started"));
+let started = Boolean(localStorage.getItem("memories-8090-started"));
 
 function persist() {
   if (!started) return;
@@ -69,7 +69,7 @@ function burst(x, y, color) {
 function itemHtml(key, extra = "") {
   const { chain, tier } = parseKey(key);
   const info = itemInfo(chain, tier);
-  return `<div class="item ${extra}" data-key="${key}" title="${info.name}">
+  return `<div class="item ${info.rare ? "rare" : ""} ${extra}" data-key="${key}" title="${info.name}">
     <img src="${info.art}" alt="${info.name}" draggable="false" />
     <span class="tier">${tier}</span>
   </div>`;
@@ -78,16 +78,16 @@ function itemHtml(key, extra = "") {
 function renderTitle() {
   app.innerHTML = `
     <div class="title-screen">
-      <h1>巷口灯火</h1>
-      <p>灯会停办后，巷口冷清了。你是新来的摊主，合成灯笼、夜食、花和茶器，把灯会一摊一摊带回来。</p>
+      <h1>8090的回忆</h1>
+      <p>打开一只旧纸箱，回到八零九零的暑假。玻璃球会合成豆子枪、激光灯，再往上是更稀罕的宝贝。铁环、四驱车和课间物件也各有八级。</p>
       <div class="title-art">${sceneMarkup(11)}</div>
-      <button class="primary" id="startBtn" style="min-height:48px;border:0;border-radius:14px;font-size:18px;font-weight:800">走进巷口</button>
+      <button class="primary" id="startBtn" style="min-height:48px;border:0;border-radius:14px;font-size:18px;font-weight:800">打开纸箱</button>
     </div>
   `;
   document.getElementById("startBtn").onclick = () => {
     unlockAudio();
     started = true;
-    localStorage.setItem("lane-lights-started", "1");
+    localStorage.setItem("memories-8090-started", "1");
     render();
   };
 }
@@ -110,7 +110,7 @@ function orderCard(order) {
     })
     .join("");
   return `<article class="order ${ready ? "ready" : ""}" data-order="${order.id}">
-    <div class="who">${order.who} · ${order.coins}金</div>
+    <div class="who">${order.who} · ${order.coins}零花</div>
     <div class="ask">${order.story}</div>
     <div class="need">${chips}</div>
     <button class="deliver" data-deliver="${order.id}" ${ready && canDeliver(order) ? "" : "disabled"}>${ready && canDeliver(order) ? "交付" : canDeliver(order) ? "还差一些" : "下一单"}</button>
@@ -148,10 +148,10 @@ function render() {
   app.innerHTML = `
     <div class="shell">
       <header class="topbar">
-        <div class="brand">巷口灯火</div>
+        <div class="brand">8090的回忆</div>
         <div class="stats">
           <div class="pill energy" id="energyPill">⚡ ${state.energy}/${ENERGY_MAX}</div>
-          <div class="pill coins">金 ${state.coins}</div>
+          <div class="pill coins">零花 ${state.coins}</div>
           <button class="icon-btn" id="bookBtn" aria-label="图鉴">册</button>
           <button class="icon-btn" id="menuBtn" aria-label="菜单">☰</button>
         </div>
@@ -212,7 +212,7 @@ function tapGen(id) {
     sfxDeny();
     if (res.reason === "energy") toast("能量不够了");
     else if (res.reason === "full") toast("棋盘满了，先合成或出售");
-    else toast("这座摊位还没开");
+    else toast("这个盒子还没打开");
     render();
     return;
   }
@@ -351,7 +351,7 @@ function openStory(stage) {
     ${stage.art ? `<img class="story-art" src="${stage.art}" alt="" />` : ""}
     <h2>${stage.title}</h2>
     <p>${stage.line}</p>
-    <div class="row"><button class="primary" id="storyOk">继续点灯</button></div>
+    <div class="row"><button class="primary" id="storyOk">继续找回忆</button></div>
   </div>`;
   document.body.appendChild(modal);
   modal.querySelector("#storyOk").onclick = () => modal.remove();
@@ -366,7 +366,7 @@ function openBook() {
         .map((it, i) => {
           const key = itemKey(c.id, i + 1);
           const known = state.discovered[key];
-          return `<div class="book-cell ${known ? "" : "unknown"}" title="${known ? it.name : "未发现"}"><img src="${itemArt(c.id, i + 1)}" alt="${known ? it.name : ""}" /></div>`;
+          return `<div class="book-cell ${known ? "" : "unknown"} ${it.rare ? "rare" : ""}" title="${known ? it.name : "未发现"}"><img src="${itemArt(c.id, i + 1)}" alt="${known ? it.name : ""}" /><span>${known ? it.name : "?"}</span></div>`;
         })
         .join("");
       return `<div><h3>${c.name}</h3><div class="book-row">${cells}</div></div>`;
@@ -388,8 +388,8 @@ function openMenu() {
   const modal = document.createElement("div");
   modal.className = "modal";
   modal.innerHTML = `<div class="sheet">
-    <h2>巷口手册</h2>
-    <p>点灯笼铺、夜食摊等摊位，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。订单写着谁要哪样东西，备齐后点交付，巷口的灯会和摊位会跟着回来。进度会自动保存在这台设备上。</p>
+    <h2>暑假手册</h2>
+    <p>故事发生在八零九零的暑假。点弹珠盒、玩具摊、小卖部和四驱车铺，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。玻璃球会一路合成豆子枪、激光灯，再往上是更稀罕的声光激光枪和掌上游戏机。每条链的后两级都是当时更珍贵的物件。订单备齐后点交付，暑假章节会往前走。进度会自动保存在这台设备上。</p>
     <div class="row">
       <button class="ghost-btn" id="resetBtn">重新开局</button>
       <button class="primary" id="closeMenu">继续</button>
@@ -403,7 +403,7 @@ function openMenu() {
     persist();
     modal.remove();
     render();
-    toast("巷口重新开张");
+    toast("纸箱重新打开");
   };
 }
 

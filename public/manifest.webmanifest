@@ -1,12 +1,12 @@
 {
-  "name": "巷口灯火",
-  "short_name": "巷口灯火",
-  "description": "在明亮的巷口合成灯笼、点心、花束和茶器，把灯会一摊一摊带回来。",
+  "name": "8090的回忆",
+  "short_name": "8090回忆",
+  "description": "回到八零九零的暑假，把玻璃球、铁环、四驱车和课间宝贝一路合成到更稀罕的物件，把童年回忆一章章找回来。",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#fff8f1",
-  "theme_color": "#fff8f1",
+  "background_color": "#fff4d6",
+  "theme_color": "#fff4d6",
   "lang": "zh-CN",
   "icons": [
     {
