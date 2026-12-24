@@ -1,13 +1,14 @@
 import "./style.css";
 import {
+  AD_ENERGY_REWARD,
   CHAINS,
   ENERGY_MAX,
   GENERATORS,
+  chapterFor,
   itemArt,
   itemInfo,
   itemKey,
   parseKey,
-  sceneFor,
   sellValue,
   stallArt,
   CAMPAIGN,
@@ -19,6 +20,7 @@ import {
   currentOrders,
   fulfill,
   generatorUnlocked,
+  grantEnergy,
   loadState,
   regenEnergy,
   saveState,
@@ -27,6 +29,8 @@ import {
   freshState,
 } from "./state.js";
 import { sfxDeny, sfxMerge, sfxOrder, sfxSpawn, unlockAudio } from "./audio.js";
+import { EVENT, track } from "./analytics.js";
+import { requestRewardedAd } from "./ads.js";
 
 const app = document.getElementById("app");
 let state = loadState();
@@ -88,6 +92,7 @@ function renderTitle() {
     unlockAudio();
     started = true;
     localStorage.setItem("memories-8090-started", "1");
+    track(EVENT.GAME_START, { chapter: chapterFor(state.completed).number });
     render();
   };
 }
@@ -123,7 +128,7 @@ function render() {
     return;
   }
   regenEnergy(state);
-  const scene = sceneFor(state.completed);
+  const scene = chapterFor(state.completed);
   const pct = Math.min(100, Math.round((state.completed / 11) * 100));
   const orders = currentOrders(state);
   persist();
@@ -152,6 +157,7 @@ function render() {
         <div class="stats">
           <div class="pill energy" id="energyPill">⚡ ${state.energy}/${ENERGY_MAX}</div>
           <div class="pill coins">零花 ${state.coins}</div>
+          <button class="icon-btn ad-btn" id="adBtn" aria-label="看广告得能量">广告</button>
           <button class="icon-btn" id="bookBtn" aria-label="图鉴">册</button>
           <button class="icon-btn" id="menuBtn" aria-label="菜单">☰</button>
         </div>
@@ -160,11 +166,11 @@ function render() {
         ${sceneMarkup(state.completed)}
         <div class="scene-caption">
           <div>
-            <strong>${scene.title}</strong>
+            <strong>${scene.label} ${scene.title}</strong>
             <span>${scene.line}</span>
           </div>
           <div class="progress-wrap">
-            <span class="progress-label">${state.completed}/11</span>
+            <span class="progress-label">${scene.label}</span>
             <div class="progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
           </div>
         </div>
@@ -183,6 +189,7 @@ function render() {
 }
 
 function bind() {
+  document.getElementById("adBtn").onclick = watchAd;
   document.getElementById("bookBtn").onclick = openBook;
   document.getElementById("menuBtn").onclick = openMenu;
   document.getElementById("sellBtn").onclick = () => {
@@ -217,6 +224,7 @@ function tapGen(id) {
     return;
   }
   sfxSpawn();
+  track(EVENT.SPAWN, { gen: id, key: res.key, slot: res.slot, energy: state.energy });
   persist();
   render();
   const cell = document.querySelector(`[data-cell="${res.slot}"] .item`);
@@ -225,7 +233,7 @@ function tapGen(id) {
 
 function deliver(id) {
   unlockAudio();
-  const before = sceneFor(state.completed).title;
+  const before = chapterFor(state.completed);
   const res = fulfill(state, id);
   if (!res.ok) {
     sfxDeny();
@@ -234,13 +242,27 @@ function deliver(id) {
   }
   sfxOrder();
   persist();
-  const after = sceneFor(state.completed);
+  const after = chapterFor(state.completed);
+  track(EVENT.ORDER_DELIVER, {
+    order: res.order.id,
+    who: res.order.who,
+    completed: state.completed,
+    chapter: after.number,
+  });
+  if (after.number !== before.number) {
+    track(EVENT.CHAPTER_ADVANCE, {
+      from: before.number,
+      to: after.number,
+      title: after.title,
+      completed: state.completed,
+    });
+  }
   render();
   toast(`交付成功 · ${res.order.who}`);
-  if (after.title !== before) {
+  if (after.number !== before.number) {
     openStory(after);
   } else {
-    openStory({ title: res.order.who, line: res.order.story, art: after.art });
+    openStory({ ...after, title: res.order.who, line: res.order.story });
   }
 }
 
@@ -335,6 +357,7 @@ function finishDrop(from, to, x, y) {
   render();
   if (res.type === "merge") {
     sfxMerge(res.tier);
+    track(EVENT.MERGE, { key: res.key, chain: res.chain, tier: res.tier });
     const info = itemInfo(res.chain, res.tier);
     toast(`合成 · ${info.name}`);
     burst(x, y, info.glow);
@@ -345,10 +368,12 @@ function finishDrop(from, to, x, y) {
 }
 
 function openStory(stage) {
+  const chapter = chapterFor(state.completed);
   const modal = document.createElement("div");
   modal.className = "modal";
   modal.innerHTML = `<div class="sheet">
     ${stage.art ? `<img class="story-art" src="${stage.art}" alt="" />` : ""}
+    <p class="chapter-kicker">${chapter.label}</p>
     <h2>${stage.title}</h2>
     <p>${stage.line}</p>
     <div class="row"><button class="primary" id="storyOk">继续找回忆</button></div>
@@ -358,6 +383,8 @@ function openStory(stage) {
 }
 
 function openBook() {
+  track(EVENT.HANDBOOK_OPEN, { chapter: chapterFor(state.completed).number });
+  const chapter = chapterFor(state.completed);
   const modal = document.createElement("div");
   modal.className = "modal";
   const body = Object.values(CHAINS)
@@ -374,6 +401,7 @@ function openBook() {
     .join("");
   modal.innerHTML = `<div class="sheet">
     <h2>合成图鉴</h2>
+    <p class="book-chapter">${chapter.label} · ${chapter.title}</p>
     <div class="book">${body}</div>
     <div class="row" style="margin-top:12px"><button class="ghost-btn" id="closeBook">关闭</button></div>
   </div>`;
@@ -389,7 +417,8 @@ function openMenu() {
   modal.className = "modal";
   modal.innerHTML = `<div class="sheet">
     <h2>暑假手册</h2>
-    <p>故事发生在八零九零的暑假。点弹珠盒、玩具摊、小卖部和四驱车铺，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。玻璃球会一路合成豆子枪、激光灯，再往上是更稀罕的声光激光枪和掌上游戏机。每条链的后两级都是当时更珍贵的物件。订单备齐后点交付，暑假章节会往前走。进度会自动保存在这台设备上。</p>
+    <p class="book-chapter">${chapterFor(state.completed).label} · ${chapterFor(state.completed).title}</p>
+    <p>故事发生在八零九零的暑假。点弹珠盒、玩具摊、小卖部和四驱车铺，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。玻璃球会一路合成豆子枪、激光灯，再往上是更稀罕的声光激光枪和掌上游戏机。每条链的后两级都是当时更珍贵的物件。订单备齐后点交付，暑假章节会往前走。能量不够时可以看广告，看完获得能量。进度会自动保存在这台设备上。</p>
     <div class="row">
       <button class="ghost-btn" id="resetBtn">重新开局</button>
       <button class="primary" id="closeMenu">继续</button>
@@ -405,6 +434,63 @@ function openMenu() {
     render();
     toast("纸箱重新打开");
   };
+}
+
+let adBusy = false;
+
+function openAdOffer() {
+  return new Promise((resolve) => {
+    const modal = document.createElement("div");
+    modal.className = "modal";
+    modal.innerHTML = `<div class="sheet">
+      <h2>看广告得能量</h2>
+      <p>完整看完一段激励广告后，可获得 ${AD_ENERGY_REWARD} 点能量。当前 ${state.energy}/${ENERGY_MAX}。</p>
+      <div class="row">
+        <button class="ghost-btn" id="adNo">先不看</button>
+        <button class="primary" id="adYes">观看广告</button>
+      </div>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.querySelector("#adNo").onclick = () => {
+      modal.remove();
+      resolve(false);
+    };
+    modal.querySelector("#adYes").onclick = () => {
+      modal.remove();
+      resolve(true);
+    };
+  });
+}
+
+async function watchAd() {
+  if (adBusy) return;
+  unlockAudio();
+  regenEnergy(state);
+  if (state.energy >= ENERGY_MAX) {
+    toast("能量已满");
+    return;
+  }
+  const accepted = await openAdOffer();
+  if (!accepted) return;
+  adBusy = true;
+  try {
+    const result = await requestRewardedAd();
+    if (!result.ok) {
+      toast("广告没有看完，能量未发放");
+      return;
+    }
+    const gained = grantEnergy(state, result.amount || AD_ENERGY_REWARD);
+    track(EVENT.AD_REWARD, {
+      amount: gained,
+      energy: state.energy,
+      source: result.source,
+    });
+    persist();
+    render();
+    toast(`广告奖励 · 能量 +${gained}`);
+  } finally {
+    adBusy = false;
+  }
 }
 
 function tick() {
@@ -427,5 +513,9 @@ window.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", persist);
+
+if (started) {
+  track(EVENT.GAME_START, { chapter: chapterFor(state.completed).number, resume: true });
+}
 
 render();

@@ -72,6 +72,14 @@ export function saveState(state) {
   localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
 }
 
+export function grantEnergy(state, amount) {
+  regenEnergy(state);
+  const before = state.energy;
+  state.energy = Math.min(ENERGY_MAX, state.energy + Math.max(0, amount));
+  if (state.energy >= ENERGY_MAX) state.energyAt = Date.now();
+  return state.energy - before;
+}
+
 export function regenEnergy(state, now = Date.now()) {
   if (state.energy >= ENERGY_MAX) {
     state.energyAt = now;

@@ -1,6 +1,6 @@
-import { sceneFor } from "./data.js";
+import { chapterFor } from "./data.js";
 
 export function sceneMarkup(completed) {
-  const stage = sceneFor(completed);
-  return `<img class="scene-art" src="${stage.art}" alt="${stage.title}" />`;
+  const stage = chapterFor(completed);
+  return `<img class="scene-art" src="${stage.art}" alt="${stage.label} ${stage.title}" />`;
 }

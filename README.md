@@ -4,6 +4,8 @@
 
 进度保存在浏览器本地。可在 iPhone Safari 游玩，也可添加到主屏幕。
 
+暑假故事按交付进度显示第几章。能量不够时可以看一段激励广告，看完获得能量。未配置 `GOOGLE_REWARDED_AD_UNIT` 时使用 Google 的网页激励广告测试单元；测试单元无法播放时，会改走本地样例广告。
+
 ```bash
 npm install
 npm run dev

@@ -3,6 +3,7 @@ export const ROWS = 8;
 export const SAVE_KEY = "memories-8090-save-v1";
 export const ENERGY_MAX = 80;
 export const ENERGY_REGEN_MS = 4000;
+export const AD_ENERGY_REWARD = 20;
 
 export const CHAINS = {
   marble: {
@@ -263,12 +264,22 @@ export function sellValue(tier) {
   return 2 ** (tier - 1);
 }
 
-export function sceneFor(completed) {
-  let stage = CHAPTERS[0];
-  for (const s of CHAPTERS) {
-    if (completed >= s.at) stage = s;
+export function chapterFor(completed) {
+  let index = 0;
+  for (let i = 0; i < CHAPTERS.length; i++) {
+    if (completed >= CHAPTERS[i].at) index = i;
   }
-  return stage;
+  const stage = CHAPTERS[index];
+  return {
+    ...stage,
+    index,
+    number: index + 1,
+    label: `第${index + 1}章`,
+  };
+}
+
+export function sceneFor(completed) {
+  return chapterFor(completed);
 }
 
 export function nextScene(completed) {
