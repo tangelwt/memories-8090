@@ -81,7 +81,7 @@ function renderTitle() {
       <h1>8090的回忆</h1>
       <p>打开一只旧纸箱，回到八零九零的暑假。玻璃球会合成豆子枪、激光灯，再往上是更稀罕的宝贝。铁环、四驱车和课间物件也各有八级。</p>
       <div class="title-art">${sceneMarkup(11)}</div>
-      <button class="primary" id="startBtn" style="min-height:48px;border:0;border-radius:14px;font-size:18px;font-weight:800">打开纸箱</button>
+      <button class="primary" id="startBtn" style="min-height:48px;border:0;border-radius:2px;font-size:18px;font-weight:800;width:calc(100% - 24px)">打开纸箱</button>
     </div>
   `;
   document.getElementById("startBtn").onclick = () => {
