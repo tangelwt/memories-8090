@@ -11,43 +11,43 @@ export const CHAINS = {
     color: "#ff4d6d",
     glow: "#ffd166",
     items: [
-      { name: "竹丝", glyph: "bamboo" },
-      { name: "灯骨", glyph: "frame" },
-      { name: "素灯", glyph: "plain" },
-      { name: "红灯笼", glyph: "red" },
-      { name: "彩绘灯", glyph: "paint" },
-      { name: "流苏宫灯", glyph: "palace" },
-      { name: "龙凤灯王", glyph: "king" },
+      { name: "竹篾" },
+      { name: "灯架" },
+      { name: "素纸灯" },
+      { name: "红纱灯" },
+      { name: "彩绘灯" },
+      { name: "流苏宫灯" },
+      { name: "灯会主灯" },
     ],
   },
   pastry: {
     id: "pastry",
-    name: "点心",
+    name: "夜食",
     color: "#ff9f1c",
     glow: "#ffe08a",
     items: [
-      { name: "面粉", glyph: "flour" },
-      { name: "面团", glyph: "dough" },
-      { name: "生坯", glyph: "raw" },
-      { name: "小笼包", glyph: "bao" },
-      { name: "蟹黄包", glyph: "crab" },
-      { name: "八宝盒", glyph: "box" },
-      { name: "百味宴", glyph: "feast" },
+      { name: "面粉" },
+      { name: "面团" },
+      { name: "生坯" },
+      { name: "生煎" },
+      { name: "锅贴" },
+      { name: "蟹粉小笼" },
+      { name: "灯会食盒" },
     ],
   },
   flower: {
     id: "flower",
-    name: "花艺",
+    name: "花市",
     color: "#2ee6a6",
     glow: "#d4ff7a",
     items: [
-      { name: "花籽", glyph: "seed" },
-      { name: "嫩芽", glyph: "sprout" },
-      { name: "花苞", glyph: "bud" },
-      { name: "茉莉", glyph: "jasmine" },
-      { name: "桂花束", glyph: "osman" },
-      { name: "花篮", glyph: "basket" },
-      { name: "满庭芳", glyph: "garden" },
+      { name: "花籽" },
+      { name: "嫩芽" },
+      { name: "花苞" },
+      { name: "茉莉" },
+      { name: "桂花" },
+      { name: "花篮" },
+      { name: "满巷花" },
     ],
   },
   tea: {
@@ -56,110 +56,99 @@ export const CHAINS = {
     color: "#4cc9f0",
     glow: "#b8f2ff",
     items: [
-      { name: "陶土", glyph: "clay" },
-      { name: "杯坯", glyph: "blank" },
-      { name: "青瓷杯", glyph: "cup" },
-      { name: "茶壶", glyph: "pot" },
-      { name: "茶盘", glyph: "tray" },
-      { name: "茶席", glyph: "seat" },
-      { name: "御茶宴", glyph: "banquet" },
+      { name: "陶土" },
+      { name: "杯坯" },
+      { name: "青瓷杯" },
+      { name: "茶壶" },
+      { name: "茶盘" },
+      { name: "茶席" },
+      { name: "灯会茶宴" },
     ],
   },
 };
 
 export const GENERATORS = [
-  {
-    id: "paper",
-    name: "纸坊",
-    chain: "lantern",
-    unlockOrders: 0,
-    spawn: [1, 1, 1, 2],
-  },
-  {
-    id: "dough",
-    name: "面案",
-    chain: "pastry",
-    unlockOrders: 0,
-    spawn: [1, 1, 1, 2],
-  },
-  {
-    id: "bloom",
-    name: "花桶",
-    chain: "flower",
-    unlockOrders: 1,
-    spawn: [1, 1, 1, 2],
-  },
-  {
-    id: "kiln",
-    name: "陶轮",
-    chain: "tea",
-    unlockOrders: 3,
-    spawn: [1, 1, 1, 2],
-  },
+  { id: "paper", name: "灯笼铺", chain: "lantern", unlockOrders: 0, spawn: [1, 1, 1, 2] },
+  { id: "dough", name: "夜食摊", chain: "pastry", unlockOrders: 0, spawn: [1, 1, 1, 2] },
+  { id: "bloom", name: "花市", chain: "flower", unlockOrders: 2, spawn: [1, 1, 1, 2] },
+  { id: "kiln", name: "茶寮", chain: "tea", unlockOrders: 4, spawn: [1, 1, 1, 2] },
 ];
 
-export const SCENE_STAGES = [
+export const CHAPTERS = [
   {
     at: 0,
-    title: "熄灯的巷口",
-    line: "巷口的灯灭了很久。你支起纸坊，想把这条巷子重新点亮。",
+    title: "灯会停办",
+    line: "灯会取消后，巷口只剩空绳和冷灶。你是新来的摊主，要把夜市一摊一摊带回来。",
+    art: "/art/scene-0.jpg",
   },
   {
     at: 1,
     title: "第一盏灯",
-    line: "第一盏灯亮了。阿婆站在门口，说巷子好像醒了一点。",
+    line: "你把第一盏灯挂上巷口。守巷的阿婆推开窗，说这条巷子好像醒了一点。",
+    art: "/art/scene-1.jpg",
   },
   {
     at: 2,
-    title: "面摊支起",
-    line: "热气从笼屉里冒出来。路过的人开始在巷口停步。",
+    title: "面香回来",
+    line: "夜食摊支起来，蒸笼冒出热气。路过的人开始在巷口停步。",
+    art: "/art/scene-2.jpg",
+  },
+  {
+    at: 3,
+    title: "花灯相映",
+    line: "花市开张。茉莉和桂花摆上木架，灯火里有了香味。",
+    art: "/art/scene-3.jpg",
   },
   {
     at: 4,
-    title: "花摊开张",
-    line: "茉莉和桂花摆上木架，夜色一下子有了香味。",
+    title: "红灯照路",
+    line: "红纱灯一盏接一盏挂到巷腰，巷口更热闹了。",
+    art: "/art/scene-3.jpg",
   },
   {
     at: 6,
-    title: "茶馆开门",
-    line: "青瓷杯碰在一起。茶馆的木门终于推开了。",
+    title: "茶烟升起",
+    line: "茶寮开门。青瓷杯碰到一起，条凳上重新有人坐下。",
+    art: "/art/scene-4.jpg",
   },
   {
     at: 8,
-    title: "整巷通明",
-    line: "灯笼一串串亮到巷尾。孩子们追着光跑。",
+    title: "邻里归来",
+    line: "搬走的人又回到巷口。孩子们追着灯光跑。",
+    art: "/art/scene-4.jpg",
   },
   {
     at: 11,
-    title: "夜市开幕",
-    line: "鼓点响起。熄灯的巷口，重新成了夜里最亮的地方。",
+    title: "灯会重开",
+    line: "鼓点响起。停办的灯会重新开始，巷口又成了最热闹的地方。",
+    art: "/art/scene-5.jpg",
   },
 ];
 
 export const CAMPAIGN = [
   {
     id: "o1",
-    who: "阿婆",
+    who: "守巷阿婆",
     want: [{ chain: "lantern", tier: 2, n: 1 }],
     coins: 18,
     energy: 6,
-    story: "阿婆要一盏素灯，挂在自家门楣上。",
+    story: "阿婆要一只灯架，好把第一盏灯挂上门楣。",
   },
   {
     id: "o2",
-    who: "面摊阿强",
+    who: "夜食阿强",
     want: [{ chain: "pastry", tier: 3, n: 1 }],
     coins: 22,
     energy: 4,
-    story: "第一笼小笼包出锅，巷口有了热气。",
+    story: "阿强要一份生坯，夜食摊才能重新开火。",
   },
   {
     id: "o3",
-    who: "花匠小满",
+    who: "花娘小满",
     want: [{ chain: "flower", tier: 3, n: 1 }],
     coins: 24,
     energy: 6,
-    story: "小满把茉莉摆上架，花摊就算开张了。",
+    story: "小满要一枝花苞，花市就算真正开张。",
   },
   {
     id: "o4",
@@ -170,7 +159,7 @@ export const CAMPAIGN = [
     ],
     coins: 36,
     energy: 8,
-    story: "红灯笼挂上巷口，夜路不再黑。",
+    story: "老周要一盏红纱灯，再配一团面团垫饥。",
   },
   {
     id: "o5",
@@ -178,26 +167,26 @@ export const CAMPAIGN = [
     want: [{ chain: "tea", tier: 3, n: 1 }],
     coins: 30,
     energy: 6,
-    story: "第一只青瓷杯烧好，茶馆有了开门的理由。",
+    story: "青禾要一只青瓷杯，茶寮有了开门的理由。",
   },
   {
     id: "o6",
-    who: "阿婆",
+    who: "守巷阿婆",
     want: [
       { chain: "flower", tier: 4, n: 1 },
       { chain: "lantern", tier: 3, n: 1 },
     ],
     coins: 40,
     energy: 8,
-    story: "阿婆把花和灯一起摆上窗台。",
+    story: "阿婆要把茉莉和素纸灯一起摆上窗台。",
   },
   {
     id: "o7",
-    who: "面摊阿强",
+    who: "夜食阿强",
     want: [{ chain: "pastry", tier: 5, n: 1 }],
     coins: 44,
     energy: 8,
-    story: "蟹黄包成了巷口的招牌。",
+    story: "阿强要一盘锅贴，给回来的邻里垫肚子。",
   },
   {
     id: "o8",
@@ -205,7 +194,7 @@ export const CAMPAIGN = [
     want: [{ chain: "lantern", tier: 5, n: 1 }],
     coins: 48,
     energy: 10,
-    story: "彩绘灯一盏接一盏，巷腰也亮了。",
+    story: "老周要一盏彩绘灯，把巷腰也照亮。",
   },
   {
     id: "o9",
@@ -216,15 +205,15 @@ export const CAMPAIGN = [
     ],
     coins: 56,
     energy: 10,
-    story: "茶香混着包子香，客人坐满了条凳。",
+    story: "青禾要一把茶壶和一笼生煎，招待坐满的客人。",
   },
   {
     id: "o10",
-    who: "花匠小满",
+    who: "花娘小满",
     want: [{ chain: "flower", tier: 6, n: 1 }],
     coins: 60,
     energy: 10,
-    story: "花篮挂上檐角，夜市有了颜色。",
+    story: "小满要一只花篮，挂上灯会的檐角。",
   },
   {
     id: "o11",
@@ -236,7 +225,7 @@ export const CAMPAIGN = [
     ],
     coins: 88,
     energy: 16,
-    story: "整条巷子亮起来。熄灯的日子结束了。",
+    story: "众人要流苏宫灯、茶盘和桂花，灯会才能重开。",
   },
 ];
 
@@ -249,10 +238,18 @@ export function parseKey(key) {
   return { chain, tier: Number(tier) };
 }
 
+export function itemArt(chain, tier) {
+  return `/art/${chain}-${tier}.webp`;
+}
+
+export function stallArt(id) {
+  return `/art/stall-${id}.webp`;
+}
+
 export function itemInfo(chain, tier) {
   const c = CHAINS[chain];
   const item = c.items[tier - 1];
-  return { chain, tier, chainName: c.name, color: c.color, glow: c.glow, ...item };
+  return { chain, tier, chainName: c.name, color: c.color, glow: c.glow, art: itemArt(chain, tier), ...item };
 }
 
 export function sellValue(tier) {
@@ -260,13 +257,13 @@ export function sellValue(tier) {
 }
 
 export function sceneFor(completed) {
-  let stage = SCENE_STAGES[0];
-  for (const s of SCENE_STAGES) {
+  let stage = CHAPTERS[0];
+  for (const s of CHAPTERS) {
     if (completed >= s.at) stage = s;
   }
   return stage;
 }
 
 export function nextScene(completed) {
-  return SCENE_STAGES.find((s) => s.at > completed) || null;
+  return CHAPTERS.find((s) => s.at > completed) || null;
 }

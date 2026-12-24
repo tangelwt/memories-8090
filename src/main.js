@@ -3,15 +3,15 @@ import {
   CHAINS,
   ENERGY_MAX,
   GENERATORS,
+  itemArt,
   itemInfo,
   itemKey,
-  nextScene,
   parseKey,
   sceneFor,
   sellValue,
+  stallArt,
   CAMPAIGN,
 } from "./data.js";
-import { glyphSvg } from "./glyphs.js";
 import { sceneMarkup } from "./scene.js";
 import {
   applyDrop,
@@ -51,25 +51,26 @@ function toast(text) {
 }
 
 function burst(x, y, color) {
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 16; i++) {
     const p = document.createElement("i");
     p.className = "burst";
-    const ang = (Math.PI * 2 * i) / 10;
+    const ang = (Math.PI * 2 * i) / 16;
+    const dist = 28 + (i % 3) * 14;
     p.style.left = `${x}px`;
     p.style.top = `${y}px`;
-    p.style.background = color;
-    p.style.setProperty("--dx", `${Math.cos(ang) * 36}px`);
-    p.style.setProperty("--dy", `${Math.sin(ang) * 36}px`);
+    p.style.background = i % 2 ? color : "#ffb020";
+    p.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+    p.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
     document.body.appendChild(p);
-    setTimeout(() => p.remove(), 560);
+    setTimeout(() => p.remove(), 620);
   }
 }
 
 function itemHtml(key, extra = "") {
   const { chain, tier } = parseKey(key);
   const info = itemInfo(chain, tier);
-  return `<div class="item ${extra}" data-key="${key}" style="background:linear-gradient(160deg, ${info.color}, #1a0633); box-shadow: inset 0 0 0 1px ${info.glow}66">
-    ${glyphSvg(info.glyph)}
+  return `<div class="item ${extra}" data-key="${key}" title="${info.name}">
+    <img src="${info.art}" alt="${info.name}" draggable="false" />
     <span class="tier">${tier}</span>
   </div>`;
 }
@@ -78,7 +79,7 @@ function renderTitle() {
   app.innerHTML = `
     <div class="title-screen">
       <h1>巷口灯火</h1>
-      <p>拖动两个相同的物件合成更高一级。完成巷口订单，熄灯的夜巷会一盏盏亮起来。</p>
+      <p>灯会停办后，巷口冷清了。你是新来的摊主，合成灯笼、夜食、花和茶器，把灯会一摊一摊带回来。</p>
       <div class="title-art">${sceneMarkup(11)}</div>
       <button class="primary" id="startBtn" style="min-height:48px;border:0;border-radius:14px;font-size:18px;font-weight:800">走进巷口</button>
     </div>
@@ -105,11 +106,12 @@ function orderCard(order) {
     .map((w) => {
       const info = itemInfo(w.chain, w.tier);
       const have = state.board.filter((c) => c === itemKey(w.chain, w.tier)).length;
-      return `<span class="need-chip">${glyphSvg(info.glyph)}${info.name} ${have}/${w.n}</span>`;
+      return `<span class="need-chip"><img src="${info.art}" alt="" />${info.name} ${have}/${w.n}</span>`;
     })
     .join("");
   return `<article class="order ${ready ? "ready" : ""}" data-order="${order.id}">
     <div class="who">${order.who} · ${order.coins}金</div>
+    <div class="ask">${order.story}</div>
     <div class="need">${chips}</div>
     <button class="deliver" data-deliver="${order.id}" ${ready && canDeliver(order) ? "" : "disabled"}>${ready && canDeliver(order) ? "交付" : canDeliver(order) ? "还差一些" : "下一单"}</button>
   </article>`;
@@ -122,7 +124,6 @@ function render() {
   }
   regenEnergy(state);
   const scene = sceneFor(state.completed);
-  const nxt = nextScene(state.completed);
   const pct = Math.min(100, Math.round((state.completed / 11) * 100));
   const orders = currentOrders(state);
   persist();
@@ -138,7 +139,7 @@ function render() {
     const open = generatorUnlocked(g, state.completed);
     const label = open ? g.name : `${g.name}·锁`;
     const sub = open ? CHAINS[g.chain].name : `完成${g.unlockOrders}单`;
-    return `<button class="gen ${g.id}" data-gen="${g.id}" ${open ? "" : "disabled"}>${label}<small>${sub}</small></button>`;
+    return `<button class="gen ${g.id}" data-gen="${g.id}" ${open ? "" : "disabled"}><img src="${stallArt(g.id)}" alt="" /><span>${label}</span><small>${sub}</small></button>`;
   }).join("");
 
   const sel = selected >= 0 ? state.board[selected] : null;
@@ -160,9 +161,12 @@ function render() {
         <div class="scene-caption">
           <div>
             <strong>${scene.title}</strong>
-            <span>${nxt ? `再完成 ${nxt.at - state.completed} 单，巷口会再亮一些` : "夜市已经开幕"}</span>
+            <span>${scene.line}</span>
           </div>
-          <div class="progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          <div class="progress-wrap">
+            <span class="progress-label">${state.completed}/11</span>
+            <div class="progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
+          </div>
         </div>
       </section>
       <section class="orders">${orders.map(orderCard).join("")}</section>
@@ -232,9 +236,11 @@ function deliver(id) {
   persist();
   const after = sceneFor(state.completed);
   render();
-  toast(`交付成功 · ${after.title}`);
+  toast(`交付成功 · ${res.order.who}`);
   if (after.title !== before) {
     openStory(after);
+  } else {
+    openStory({ title: res.order.who, line: res.order.story, art: after.art });
   }
 }
 
@@ -334,6 +340,7 @@ function finishDrop(from, to, x, y) {
     burst(x, y, info.glow);
     const item = document.querySelector(`[data-cell="${to}"] .item`);
     if (item) item.classList.add("merge-pop");
+    document.getElementById("sceneCard")?.classList.add("scene-flash");
   }
 }
 
@@ -341,6 +348,7 @@ function openStory(stage) {
   const modal = document.createElement("div");
   modal.className = "modal";
   modal.innerHTML = `<div class="sheet">
+    ${stage.art ? `<img class="story-art" src="${stage.art}" alt="" />` : ""}
     <h2>${stage.title}</h2>
     <p>${stage.line}</p>
     <div class="row"><button class="primary" id="storyOk">继续点灯</button></div>
@@ -358,7 +366,7 @@ function openBook() {
         .map((it, i) => {
           const key = itemKey(c.id, i + 1);
           const known = state.discovered[key];
-          return `<div class="book-cell ${known ? "" : "unknown"}" title="${known ? it.name : "未发现"}">${glyphSvg(it.glyph)}</div>`;
+          return `<div class="book-cell ${known ? "" : "unknown"}" title="${known ? it.name : "未发现"}"><img src="${itemArt(c.id, i + 1)}" alt="${known ? it.name : ""}" /></div>`;
         })
         .join("");
       return `<div><h3>${c.name}</h3><div class="book-row">${cells}</div></div>`;
@@ -381,7 +389,7 @@ function openMenu() {
   modal.className = "modal";
   modal.innerHTML = `<div class="sheet">
     <h2>巷口手册</h2>
-    <p>点纸坊、面案等摊位，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。订单备齐后点交付，巷口的灯会跟着亮起来。进度会自动保存在这台设备上。</p>
+    <p>点灯笼铺、夜食摊等摊位，会把新物件放到空格上。把两个相同物件拖到一起，就会合成下一级。订单写着谁要哪样东西，备齐后点交付，巷口的灯会和摊位会跟着回来。进度会自动保存在这台设备上。</p>
     <div class="row">
       <button class="ghost-btn" id="resetBtn">重新开局</button>
       <button class="primary" id="closeMenu">继续</button>

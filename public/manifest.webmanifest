@@ -1,12 +1,12 @@
 {
   "name": "巷口灯火",
   "short_name": "巷口灯火",
-  "description": "在夜巷里合成灯笼、点心、花束和茶器，点亮整条巷口。",
+  "description": "在明亮的巷口合成灯笼、点心、花束和茶器，把灯会一摊一摊带回来。",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1a0633",
-  "theme_color": "#ff3d6e",
+  "background_color": "#fff8f1",
+  "theme_color": "#fff8f1",
   "lang": "zh-CN",
   "icons": [
     {
