@@ -1,0 +1,25 @@
+{
+  "name": "巷口灯火",
+  "short_name": "巷口灯火",
+  "description": "在夜巷里合成灯笼、点心、花束和茶器，点亮整条巷口。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0633",
+  "theme_color": "#ff3d6e",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
