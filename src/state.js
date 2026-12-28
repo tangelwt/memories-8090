@@ -25,6 +25,7 @@ export function freshState() {
     board, gifts: [0, 23, 31],
     energy: 64, coins: 24, energyAt: Date.now(), campaignIndex: 0,
     discovered: Object.fromEntries(board.filter(Boolean).map(key => [key, true])),
+    mode: "marbles", marbleLevel: 0, marbleStars: [],
     wins: [], muted: false, bonus: null,
   };
 }
@@ -62,7 +63,9 @@ function migrate(old) {
 export function loadState() {
   try {
     const data = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (data?.board?.length === COLS * ROWS) return data;
+    if (data?.board?.length === COLS * ROWS) {
+      return { mode: "marbles", marbleLevel: 0, marbleStars: [], ...data };
+    }
     const old = JSON.parse(localStorage.getItem("memories-8090-save-v1"));
     if (old?.board?.length === 56) return migrate(old);
   } catch {

@@ -9,15 +9,14 @@ export function playChallenge(root, stage, reward) {
   };
   if (stage.year === 1999) pairs(root, finish);
   else if (stage.year === 2001) race(root, finish);
-  else aim(root, stage.year === 1988, finish);
+  else hoop(root, finish);
 }
 
-function aim(root, marble, finish) {
-  const goal = marble ? 1 : 3;
-  const tip = marble ? "玻璃球移到绿圈正中时，按下弹射。" : "铁环经过绿圈时推一下，累计推中三次。";
-  root.innerHTML = `<p>${tip}</p>
-    <div class="track"><i></i><img src="/art/${marble ? "marble-1" : "hoop-5"}.webp" alt=""></div>
-    <p class="result">瞄准绿圈</p><button class="primary">${marble ? "弹射" : "推一把"}</button>`;
+function hoop(root, finish) {
+  const goal = 3;
+  root.innerHTML = `<p>铁环经过绿圈时推一下，累计推中三次。</p>
+    <div class="track"><i></i><img src="/art/hoop-5.webp" alt=""></div>
+    <p class="result">瞄准绿圈</p><button class="primary">推一把</button>`;
   const target = root.querySelector("i");
   const piece = root.querySelector("img");
   let hits = 0;

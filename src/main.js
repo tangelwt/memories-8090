@@ -1,4 +1,5 @@
 import "./style.css";
+import { showLeague } from "./league.js";
 import {
   AD_ENERGY_REWARD, BOOST_COST, CAMPAIGN, CHAINS, CHAPTERS, ENERGY_MAX,
   GENERATORS, chapterFor, itemInfo, itemKey, parseKey, sellValue,
@@ -19,6 +20,7 @@ const app = document.getElementById("app");
 let state = loadState();
 let selected = -1;
 let drag = null;
+let court = null;
 let toastTimer = 0;
 const icon = shape => createElement(shape).outerHTML;
 const coin = '<img class="symbol" src="/art/coin.webp" alt="零花钱">';
@@ -115,8 +117,23 @@ function hintHtml() {
     <button id="sellBtn">出售 ${coin}+${sellValue(info.tier)}</button>`;
 }
 
+function changeMode(mode) {
+  state.mode = mode;
+  selected = -1;
+  render();
+}
+
 function render() {
+  court?.stop();
+  court = null;
   regenEnergy(state);
+  if (state.mode === "marbles") {
+    persist();
+    court = showLeague(app, state, {
+      persist, sheet, settings: openMenu, merge: () => changeMode("merge"), restart: render,
+    });
+    return;
+  }
   const stage = scene();
   const order = currentOrder(state);
   const finished = state.campaignIndex === CAMPAIGN.length;
@@ -140,9 +157,10 @@ function render() {
       </header>
       <aside>
         <div class="progress">
+          <button id="marblesBtn">弹珠赛</button>
           <span>${finished ? "暑假番外" : stage.label + " · 心愿 " + progress + "/4"}</span>
           <div>${Array.from({length:4}, (_, i) => `<i class="${i < progress ? "lit" : ""}"></i>`).join("")}</div>
-          <button id="playBtn">${stage.game} ${icon(ChevronRight)}</button>
+          <button id="playBtn">${stage.year === 1988 ? "弹玻璃球" : stage.game} ${icon(ChevronRight)}</button>
         </div>
         ${orderCard(order)}
       </aside>
@@ -158,6 +176,9 @@ function render() {
   document.querySelector("#menuBtn").onclick = openMenu;
   document.querySelector("#albumBtn").onclick = openAlbum;
   document.querySelector("#chapterBtn").onclick = openAlbum;
+  const marblesBtn = document.querySelector("#marblesBtn");
+  marblesBtn.hidden = stage.year === 1988;
+  marblesBtn.onclick = () => changeMode("marbles");
   document.querySelector("#playBtn").onclick = () => challenge(stage);
   document.querySelector("#bookBtn").onclick = () => openBook();
   document.querySelector("#shopBtn").onclick = openShop;
@@ -357,6 +378,7 @@ function story(stage, ending = false) {
 }
 
 function challenge(stage) {
+  if (stage.year === 1988) return changeMode("marbles");
   unlockAudio();
   const won = state.wins.includes(stage.year);
   const dialog = sheet(stage.year + " · " + stage.game, `<div class="challenge"></div>
@@ -427,6 +449,7 @@ function openShop() {
 
 function openMenu() {
   const dialog = sheet("暑假手册", `
+    <p>弹珠赛里，点一下目标就能弹射。也可按住场地移动瞄准，或按住蓝珠往后拉控制力度。彩珠出圈得 1 分，金珠得 2 分，黑珠扣 1 分。每局有一次大力弹。</p>
     <p>点棋盘下的摊位取物，每次消耗 1 点能量，每 4 秒恢复 1 点。点能量可看广告补充。</p>
     <p>拖动或依次点选两件相同物品，换到下一级。在礼盒相邻的上下左右格合成，能多得一件。选中物件也可以出售。</p>
     <p>点心愿里的物品查看合成顺序。每完成四个心愿，就翻到下一张照片。进度自动存在当前浏览器中。</p>
@@ -445,7 +468,7 @@ function openMenu() {
   };
   dialog.querySelector("#resetBtn").onclick = () => {
     dialog.close();
-    const confirm = sheet("重新开始？", `<p>将清除这次的心愿、图鉴、纪念章和棋盘进度。</p>
+    const confirm = sheet("重新开始？", `<p>将清除弹珠赛、心愿、图鉴、纪念章和棋盘进度。</p>
       <div class="row"><button id="cancel">取消</button><button class="primary" id="reset">确认清除</button></div>`);
     confirm.querySelector("#cancel").onclick = () => confirm.close();
     confirm.querySelector("#reset").onclick = () => {
@@ -530,7 +553,7 @@ window.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") persist();
   else {
     regenEnergy(state);
-    render();
+    if (!court) render();
   }
 });
 window.addEventListener("pagehide", persist);

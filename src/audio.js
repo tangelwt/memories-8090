@@ -56,3 +56,9 @@ export function sfxOrder() {
 export function sfxDeny() {
   tone(180, 0.1, "square", 0.03, 120);
 }
+
+export function sfxClink(speed) {
+  const volume = Math.min(.08, speed / 14000);
+  tone(1680, .065, "sine", volume, 1290);
+  tone(3420, .03, "triangle", volume * .5);
+}
