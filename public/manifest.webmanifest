@@ -1,12 +1,12 @@
 {
   "name": "8090的回忆",
   "short_name": "8090回忆",
-  "description": "回到八零九零的暑假，把玻璃球、铁环、四驱车和课间宝贝一路合成到更稀罕的物件，把童年回忆一章章找回来。",
+  "description": "翻开四张暑假照片，从1988年的弹珠赛玩到2001年的四驱车赛，合成老物件，完成小伙伴的心愿。",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#6d1515",
-  "theme_color": "#6d1515",
+  "background_color": "#39200e",
+  "theme_color": "#39200e",
   "lang": "zh-CN",
   "icons": [
     {

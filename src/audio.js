@@ -1,3 +1,9 @@
+let muted = false;
+
+export function setMuted(value) {
+  muted = value;
+}
+
 let ctx = null;
 
 function ac() {
@@ -11,6 +17,7 @@ function ac() {
 }
 
 function tone(freq, dur, type, gain, slide) {
+  if (muted) return;
   const audio = ac();
   if (!audio) return;
   const t = audio.currentTime;
@@ -48,4 +55,10 @@ export function sfxOrder() {
 
 export function sfxDeny() {
   tone(180, 0.1, "square", 0.03, 120);
+}
+
+export function sfxClink(speed) {
+  const volume = Math.min(.08, speed / 14000);
+  tone(1680, .065, "sine", volume, 1290);
+  tone(3420, .03, "triangle", volume * .5);
 }
