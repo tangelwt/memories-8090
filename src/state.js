@@ -1,75 +1,78 @@
 import {
-  CAMPAIGN,
-  CHAINS,
-  COLS,
-  ENERGY_MAX,
-  ENERGY_REGEN_MS,
-  GENERATORS,
-  ROWS,
-  SAVE_KEY,
-  itemKey,
-  parseKey,
-  sellValue,
+  BOOST_COST, CAMPAIGN, CHAINS, COLS, ENERGY_MAX, ENERGY_REGEN_MS, FRIENDS, GENERATORS,
+  ROWS, SAVE_KEY, itemKey, parseKey, sellValue,
 } from "./data.js";
 
-export function emptyBoard() {
-  return Array.from({ length: ROWS * COLS }, () => null);
-}
-
 function starterBoard() {
-  const board = emptyBoard();
-  const seeds = [
-    [0, itemKey("marble", 1)],
-    [1, itemKey("marble", 1)],
-    [2, itemKey("marble", 1)],
-    [3, itemKey("marble", 1)],
-    [7, itemKey("hoop", 1)],
-    [8, itemKey("hoop", 1)],
-    [9, itemKey("hoop", 1)],
-    [10, itemKey("hoop", 1)],
-  ];
-  for (const [i, key] of seeds) board[i] = key;
+  const board = Array(COLS * ROWS).fill(null);
+  const seeds = {
+    "marble:1": [1, 2, 13, 16, 24, 32],
+    "marble:3": [10],
+    "hoop:1": [4, 14, 19, 28],
+    "hoop:2": [6, 8, 21, 33],
+    "hoop:3": [11, 25],
+    "hoop:4": [30],
+  };
+  for (const [key, cells] of Object.entries(seeds)) {
+    for (const i of cells) board[i] = key;
+  }
   return board;
 }
 
 export function freshState() {
-  const now = Date.now();
+  const board = starterBoard();
   return {
-    board: starterBoard(),
-    energy: 64,
-    coins: 24,
-    energyAt: now,
-    completed: 0,
-    campaignIndex: 0,
-    extraOrders: [],
-    discovered: {
-      [itemKey("marble", 1)]: true,
-      [itemKey("hoop", 1)]: true,
-    },
-    seenStory: 0,
-    muted: false,
+    board, gifts: [0, 23, 31],
+    energy: 64, coins: 24, energyAt: Date.now(), campaignIndex: 0,
+    discovered: Object.fromEntries(board.filter(Boolean).map(key => [key, true])),
+    wins: [], muted: false, bonus: null,
   };
+}
+
+// Keep the v1 save intact. Carry old tiers over within each collection,
+// converting overflow and tiers above the new cap at their original sale value.
+function migrate(old) {
+  const state = freshState();
+  state.campaignIndex = [0, 1, 4, 5, 6, 8, 9, 12, 13, 14, 15, 16][old.campaignIndex] ?? 0;
+  state.coins = old.coins;
+  state.energy = old.energy;
+  state.energyAt = old.energyAt;
+  state.muted = old.muted;
+  state.gifts = [];
+  state.board.fill(null);
+  state.discovered = {};
+  let slot = 0;
+  for (const key of Object.keys(old.discovered)) {
+    const { chain, tier } = parseKey(key);
+    state.discovered[itemKey(chain, Math.min(tier, CHAINS[chain].items.length))] = true;
+  }
+  for (const key of old.board.filter(Boolean)) {
+    const { chain, tier } = parseKey(key);
+    const next = Math.min(tier, CHAINS[chain].items.length);
+    if (slot >= state.board.length) {
+      state.coins += sellValue(tier);
+    } else {
+      state.board[slot++] = itemKey(chain, next);
+      state.coins += sellValue(tier) - sellValue(next);
+    }
+  }
+  return state;
 }
 
 export function loadState() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return freshState();
-    const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.board) || data.board.length !== ROWS * COLS) {
-      return freshState();
-    }
-    const state = { ...freshState(), ...data };
-    regenEnergy(state);
-    return state;
+    const data = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (data?.board?.length === COLS * ROWS) return data;
+    const old = JSON.parse(localStorage.getItem("memories-8090-save-v1"));
+    if (old?.board?.length === 56) return migrate(old);
   } catch {
     return freshState();
   }
+  return freshState();
 }
 
 export function saveState(state) {
-  const copy = { ...state };
-  localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
 }
 
 export function grantEnergy(state, amount) {
@@ -83,154 +86,114 @@ export function grantEnergy(state, amount) {
 export function regenEnergy(state, now = Date.now()) {
   if (state.energy >= ENERGY_MAX) {
     state.energyAt = now;
-    return 0;
+    return;
   }
-  const elapsed = now - (state.energyAt || now);
-  const gained = Math.floor(elapsed / ENERGY_REGEN_MS);
-  if (gained <= 0) return 0;
+  const gained = Math.floor((now - state.energyAt) / ENERGY_REGEN_MS);
+  if (gained <= 0) return;
   state.energy = Math.min(ENERGY_MAX, state.energy + gained);
   state.energyAt += gained * ENERGY_REGEN_MS;
   if (state.energy >= ENERGY_MAX) state.energyAt = now;
-  return gained;
 }
 
-export function msToNextEnergy(state, now = Date.now()) {
-  if (state.energy >= ENERGY_MAX) return 0;
-  const elapsed = now - (state.energyAt || now);
-  return Math.max(0, ENERGY_REGEN_MS - (elapsed % ENERGY_REGEN_MS));
-}
-
-export function firstEmpty(board) {
-  return board.findIndex((c) => !c);
-}
-
-export function countOnBoard(board, key) {
-  return board.filter((c) => c === key).length;
-}
-
-export function generatorUnlocked(gen, completed) {
-  return completed >= gen.unlockOrders;
-}
-
-export function spawnFrom(state, genId) {
+export function spawnFrom(state, id, boost = false) {
   regenEnergy(state);
-  const gen = GENERATORS.find((g) => g.id === genId);
-  if (!gen || !generatorUnlocked(gen, state.completed)) {
-    return { ok: false, reason: "locked" };
-  }
-  if (state.energy < 1) return { ok: false, reason: "energy" };
-  const slot = firstEmpty(state.board);
-  if (slot < 0) return { ok: false, reason: "full" };
-  const tier = gen.spawn[Math.floor(Math.random() * gen.spawn.length)];
-  const key = itemKey(gen.chain, tier);
-  state.energy -= 1;
-  if (state.energy === ENERGY_MAX - 1) state.energyAt = Date.now();
+  const gen = GENERATORS.find(g => g.id === id);
+  if (!gen || state.campaignIndex < gen.unlockOrders) return { ok: false, reason: "还没解锁" };
+  if (boost && state.coins < BOOST_COST) return { ok: false, reason: "零花钱不够了" };
+  if (!boost && !state.energy) return { ok: false, reason: "能量不足" };
+  const slot = state.board.findIndex((key, i) => !key && !state.gifts.includes(i));
+  if (slot < 0) return { ok: false, reason: "格子满了，先合成或出售" };
+  const tier = boost ? 3 : Math.random() < 0.2 ? 2 : 1;
+  const key = itemKey(id, tier);
+  if (boost) state.coins -= BOOST_COST;
+  else state.energy--;
   state.board[slot] = key;
   state.discovered[key] = true;
   return { ok: true, slot, key };
 }
 
+function adjacent(a, b) {
+  const dx = Math.abs(a % COLS - b % COLS);
+  const dy = Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS));
+  return dx + dy === 1;
+}
+
 export function applyDrop(state, from, to) {
-  if (from === to || from < 0 || to < 0) return { ok: false };
-  const a = state.board[from];
-  const b = state.board[to];
-  if (!a) return { ok: false };
-  if (!b) {
-    state.board[to] = a;
-    state.board[from] = null;
+  const board = state.board;
+  if (from === to || !board[from] || to < 0 || to >= board.length || state.gifts.includes(to)) {
+    return { ok: false };
+  }
+  if (board[from] !== board[to]) {
+    [board[from], board[to]] = [board[to], board[from]];
     return { ok: true, type: "move" };
   }
-  if (a === b) {
-    const { chain, tier } = parseKey(a);
-    const max = CHAINS[chain].items.length;
-    if (tier >= max) return { ok: false, reason: "max" };
-    const next = itemKey(chain, tier + 1);
-    state.board[from] = null;
-    state.board[to] = next;
-    state.discovered[next] = true;
-    return { ok: true, type: "merge", key: next, chain, tier: tier + 1 };
-  }
-  state.board[from] = b;
-  state.board[to] = a;
-  return { ok: true, type: "swap" };
+  const { chain, tier } = parseKey(board[from]);
+  if (tier >= CHAINS[chain].items.length) return { ok: false, reason: "已经是最高级了" };
+  const key = itemKey(chain, tier + 1);
+  board[from] = null;
+  board[to] = key;
+  state.discovered[key] = true;
+  const gifts = state.gifts.filter(i => adjacent(i, to));
+  for (const slot of gifts) board[slot] = key;
+  state.gifts = state.gifts.filter(i => !gifts.includes(i));
+  return { ok: true, type: "merge", key, chain, tier: tier + 1, gifts };
 }
 
 export function sellAt(state, index) {
   const key = state.board[index];
-  if (!key) return { ok: false };
-  const { tier } = parseKey(key);
-  const coins = sellValue(tier);
+  if (!key) return 0;
+  const coins = sellValue(parseKey(key).tier);
   state.board[index] = null;
   state.coins += coins;
-  return { ok: true, coins };
+  return coins;
 }
 
-function randomOrder(completed) {
-  const chains = ["marble", "hoop"];
-  if (completed >= 2) chains.push("tape");
-  if (completed >= 4) chains.push("car");
-  const chain = chains[Math.floor(Math.random() * chains.length)];
-  const maxTier = Math.min(7, 3 + Math.floor(completed / 2));
-  const tier = 2 + Math.floor(Math.random() * (maxTier - 1));
-  const n = tier <= 3 && Math.random() > 0.6 ? 2 : 1;
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function bonusOrder() {
+  const chain = pick(Object.keys(CHAINS));
+  const tier = 2 + Math.floor(Math.random() * (CHAINS[chain].items.length - 1));
+  const friend = pick(Object.keys(FRIENDS));
   return {
-    id: `x${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
-    who: ["同桌阿宁", "隔壁大毛", "巷口小孩", "小卖部阿姨"][Math.floor(Math.random() * 4)],
-    want: [{ chain, tier, n }],
-    coins: 12 + tier * 8 * n,
-    energy: 4 + tier,
-    story: "暑假的巷口又热闹了一点。",
+    id: "bonus", friend, who: FRIENDS[friend], story: "再找一件宝贝，放进咱们的回忆箱吧。",
+    want: [{ chain, tier, n: 1 }], coins: tier * 6, energy: tier,
   };
 }
 
-export function currentOrders(state) {
-  const list = [];
-  if (state.campaignIndex < CAMPAIGN.length) {
-    list.push(CAMPAIGN[state.campaignIndex]);
-    if (state.campaignIndex + 1 < CAMPAIGN.length) {
-      list.push(CAMPAIGN[state.campaignIndex + 1]);
-    }
-  }
-  for (const o of state.extraOrders) list.push(o);
-  while (list.length < 2) {
-    const extra = randomOrder(state.completed);
-    state.extraOrders.push(extra);
-    list.push(extra);
-  }
-  return list.slice(0, 2);
+export function currentOrder(state) {
+  if (state.campaignIndex < CAMPAIGN.length) return CAMPAIGN[state.campaignIndex];
+  state.bonus ??= bonusOrder();
+  return state.bonus;
+}
+
+export function countOnBoard(board, key) {
+  return board.filter(c => c === key).length;
 }
 
 export function canFulfill(state, order) {
-  return order.want.every((w) => countOnBoard(state.board, itemKey(w.chain, w.tier)) >= w.n);
+  return order.want.every(w => countOnBoard(state.board, itemKey(w.chain, w.tier)) >= w.n);
 }
 
-export function fulfill(state, orderId) {
-  const orders = currentOrders(state);
-  const order = orders.find((o) => o.id === orderId);
-  if (!order || !canFulfill(state, order)) return { ok: false };
-  const isCurrentCampaign =
-    state.campaignIndex < CAMPAIGN.length && CAMPAIGN[state.campaignIndex].id === order.id;
-  const isFutureCampaign = CAMPAIGN.some((o) => o.id === order.id) && !isCurrentCampaign;
-  if (isFutureCampaign) return { ok: false };
-  for (const w of order.want) {
-    let left = w.n;
-    const key = itemKey(w.chain, w.tier);
-    for (let i = 0; i < state.board.length && left > 0; i++) {
-      if (state.board[i] === key) {
-        state.board[i] = null;
-        left -= 1;
-      }
+export function fulfill(state, order) {
+  if (currentOrder(state) !== order || !canFulfill(state, order)) return false;
+  for (const { chain, tier, n } of order.want) {
+    for (let i = 0; i < n; i++) {
+      state.board[state.board.indexOf(itemKey(chain, tier))] = null;
     }
   }
   state.coins += order.coins;
-  state.energy = Math.min(ENERGY_MAX, state.energy + (order.energy || 0));
-  state.completed += 1;
-  if (isCurrentCampaign) {
-    state.campaignIndex += 1;
-  } else {
-    state.extraOrders = state.extraOrders.filter((o) => o.id !== order.id);
+  grantEnergy(state, order.energy);
+  if (order === state.bonus) state.bonus = null;
+  else {
+    state.campaignIndex++;
+    if (state.campaignIndex % 4 === 0) {
+      const free = state.board.flatMap((key, i) => (!key && !state.gifts.includes(i) ? [i] : []));
+      while (state.gifts.length < 3 && free.length > 6) {
+        state.gifts.push(free.splice(Math.floor(Math.random() * free.length), 1)[0]);
+      }
+    }
   }
-  currentOrders(state);
-  return { ok: true, order };
+  return true;
 }
-
